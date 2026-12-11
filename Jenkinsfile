@@ -186,7 +186,10 @@ pipeline {
 
                         echo "=== SonarQube Analysis ==="
 
-                        sonar-scanner
+                        sonar-scanner \
+                            -Dsonar.java.binaries=target/classes \
+                            -Dsonar.java.test.binaries=target/test-classes \
+                            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
 
                         echo "=== SonarQube Analysis Completed ==="
                     '''
@@ -242,16 +245,9 @@ pipeline {
                     cp "$JAR" app.jar
 
                     # ZIP bersih seperti hasil clone GitHub (hanya file tracked),
-                    # lalu sertakan hasil build Vaadin production bundle (META-INF/VAADIN)
-                    # ke src/main/resources dan target/classes agar saat server deploy
-                    # melakukan kompilasi ulang Maven tanpa -Pproduction, bundle production
-                    # tetap ikut terpaket ke dalam JAR.
+                    # lalu tambahkan JAR hasil build di target/ agar deploy zip
+                    # berperilaku sama dengan deploy git.
                     git -c safe.directory="$PWD" archive --format=zip --output=latest-app.zip HEAD
-                    if [ -d target/classes/META-INF/VAADIN ]; then
-                        mkdir -p src/main/resources/META-INF
-                        cp -r target/classes/META-INF/VAADIN src/main/resources/META-INF/
-                        zip -qr latest-app.zip src/main/resources/META-INF/VAADIN target/classes/META-INF/VAADIN
-                    fi
                     zip -q latest-app.zip "$JAR"
 
                     echo "=== Application Package Created ==="
